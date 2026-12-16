@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
+<meta name="theme-color" content="#111827">
+<title>Scanare continuă – cutii de Crăciun</title>
+<style>
+  * { box-sizing: border-box; }
+  button, select, a { touch-action: manipulation; }
+  html, body { margin: 0; }
+  body { font-family: -apple-system, Roboto, Arial, sans-serif; background: #f3f4f6; color: #111; }
+  .wrap { max-width: 520px; margin: 0 auto; min-height: 100vh; background: #fff; display: flex; flex-direction: column; }
+  .hidden { display: none !important; }
+  .center { text-align: center; padding: 60px 20px; color: #6b7280; font-size: 18px; }
+  .box { padding: 24px 20px; }
+  .box h2 { margin: 0 0 6px; font-size: 22px; }
+  .box p { margin: 0 0 16px; color: #4b5563; }
+  .box input { width: 100%; font-size: 26px; letter-spacing: 3px; text-transform: uppercase; padding: 12px; border: 2px solid #d1d5db; border-radius: 8px; }
+  .box input.txt { font-size: 20px; letter-spacing: 0; text-transform: none; }
+  .box label { display: block; font-size: 14px; color: #374151; margin: 14px 0 4px; }
+  .btn { display: block; width: 100%; margin-top: 14px; font-size: 20px; padding: 14px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 700; }
+  .btn.sec { background: #fff; border: 1px solid #d1d5db; color: #374151; font-size: 16px; padding: 12px; font-weight: 600; }
+  .btn.green { background: #16a34a; }
+  .msg { margin-top: 12px; font-size: 14px; color: #b91c1c; min-height: 18px; }
+
+  /* bara stației */
+  .top { background: #111827; color: #fff; padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
+  .top .st { flex: 1; min-width: 0; }
+  .top .st b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top .st small { display: block; font-size: 13px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top button { background: none; border: 1px solid #6b7280; color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+
+  /* camera */
+  .cam { position: relative; background: #000; height: 36vh; min-height: 210px; overflow: hidden; }
+  .cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cam .frame { position: absolute; left: 50%; top: 50%; width: 58vw; max-width: 260px; aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.75); border-radius: 14px; pointer-events: none; transition: border-color .15s; }
+  .cam.hit .frame { border-color: #22c55e; box-shadow: 0 0 0 9999px rgba(34,197,94,.18); }
+  .cam .hint { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 12px; background: rgba(0,0,0,.55); color: #fff; font-size: 15px; text-align: center; }
+  .cam .ctl { position: absolute; top: 8px; right: 8px; display: flex; gap: 8px; }
+  .cam .ctl button { background: rgba(0,0,0,.55); color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+  .cam .off { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #e5e7eb; padding: 20px; text-align: center; font-size: 16px; }
+  .cam .off button { background: #16a34a; color: #fff; border: 0; border-radius: 8px; padding: 14px 22px; font-size: 18px; font-weight: 700; }
+  .toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: #16a34a; color: #fff; padding: 8px 14px; border-radius: 20px; font-size: 16px; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .toast.info { background: #f59e0b; color: #111; }
+
+  /* coada */
+  .net { padding: 8px 14px; font-size: 14px; background: #fef3c7; color: #78350f; }
+  .tools { display: flex; gap: 8px; padding: 10px 14px 4px; }
+  .tools button { flex: 1; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 6px; font-size: 14px; font-weight: 600; color: #374151; }
+  .list { padding: 6px 10px 20px; }
+  .item { width: 100%; display: flex; align-items: stretch; gap: 10px; text-align: left; background: #fff; border: 1px solid #e5e7eb; border-left-width: 6px; border-radius: 8px; padding: 9px 10px; margin-top: 8px; font: inherit; color: #111; }
+  .item .sw { width: 44px; flex: none; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; background: #e5e7eb; color: #374151; }
+  .item .tx { flex: 1; min-width: 0; }
+  .item .tx b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .tx small { display: block; font-size: 13px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .tx .s { display: block; font-size: 14px; font-weight: 700; margin-top: 2px; }
+  .item.k-wait { border-left-color: #9ca3af; } .item.k-wait .s { color: #6b7280; }
+  .item.k-ok { border-left-color: #16a34a; } .item.k-ok .s { color: #166534; }
+  .item.k-dup, .item.k-warn { border-left-color: #f59e0b; background: #fffbeb; } .item.k-dup .s, .item.k-warn .s { color: #92400e; }
+  .item.k-err { border-left-color: #dc2626; background: #fef2f2; } .item.k-err .s { color: #b91c1c; }
+  .item.k-look { border-left-color: #2563eb; } .item.k-look .s { color: #1d4ed8; }
+  .item.k-undone { border-left-color: #9ca3af; opacity: .7; } .item.k-undone b { text-decoration: line-through; }
+  .item.pin { box-shadow: 0 0 0 2px #dc2626 inset; }
+  .item.k-dup.pin, .item.k-warn.pin { box-shadow: 0 0 0 2px #f59e0b inset; }
+  .empty { color: #6b7280; font-size: 15px; padding: 14px 6px; }
+  .foot { padding: 4px 14px 24px; font-size: 13px; color: #6b7280; }
+  .foot button { background: none; border: 0; color: #2563eb; font-size: 13px; padding: 6px 0; text-decoration: underline; }
+
+  /* detalii (aceleași ca în pagina de scanare obișnuită) */
+  .hero { padding: 24px 20px 20px; }
+  .hero .code { display: inline-block; font-weight: 700; font-size: 15px; padding: 3px 10px; border: 2px solid currentColor; border-radius: 6px; margin-bottom: 10px; }
+  .hero .name { font-size: 28px; font-weight: 800; line-height: 1.15; word-wrap: break-word; }
+  .hero .meta { font-size: 18px; margin-top: 8px; opacity: .95; }
+  .banner { padding: 16px 20px; font-size: 21px; font-weight: 700; }
+  .banner small { display: block; font-size: 15px; font-weight: 400; margin-top: 4px; }
+  .b-ok { background: #16a34a; color: #fff; } .b-dup { background: #f59e0b; color: #111; } .b-look { background: #2563eb; color: #fff; }
+  .b-err { background: #dc2626; color: #fff; } .b-wait { background: #e5e7eb; color: #111; }
+  .warn { background: #fef3c7; color: #78350f; padding: 12px 20px; font-size: 15px; }
+  .hist { padding: 12px 20px; font-size: 15px; }
+  .hist div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid #eee; }
+  .hist .done { font-weight: 600; } .hist .todo { color: #9ca3af; }
+  .pad { padding: 0 20px 14px; }
+  .undo button { width: 100%; border: 1px solid #b91c1c; background: #fff; color: #b91c1c; border-radius: 8px; padding: 12px; font-size: 16px; font-weight: 700; }
+  .undo .row { display: flex; gap: 10px; margin-top: 8px; } .undo .row button { flex: 1; } .undo .row button.yes { background: #b91c1c; color: #fff; }
+  .undo p { margin: 0 0 8px; font-size: 15px; color: #7f1d1d; } .note { color: #4b5563; font-size: 14px; }
+  .report .rbtn { width: 100%; border: 1px solid #9ca3af; background: #fff; color: #374151; border-radius: 8px; padding: 11px; font-size: 15px; font-weight: 600; }
+  .report.prom .rbtn { background: #111827; border-color: #111827; color: #fff; font-size: 17px; padding: 14px; }
+  .rform { border: 1px solid #d1d5db; border-radius: 10px; padding: 14px; background: #f9fafb; }
+  .rform h3 { margin: 0 0 6px; font-size: 18px; }
+  .rform label { display: block; font-size: 14px; color: #374151; margin-top: 10px; }
+  .rform input, .rform select { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 17px; padding: 10px; border: 2px solid #d1d5db; border-radius: 8px; background: #fff; }
+  .rform .rmsg { margin-top: 10px; font-size: 14px; color: #b91c1c; } .rform .rmsg.good { color: #166534; font-size: 16px; font-weight: 700; }
+  .rform .row { display: flex; gap: 10px; margin-top: 12px; }
+  .rform .row button { flex: 1; font-size: 17px; padding: 12px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; color: #374151; font-weight: 600; }
+  .rform .row button.send { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 700; }
+  .rform .row button[disabled] { opacity: .5; }
+  .res button { width: 100%; text-align: left; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 16px; color: #111; font-weight: 600; }
+  .res button small { display: block; font-weight: 400; color: #6b7280; font-size: 13px; margin-top: 2px; }
+  .res .note { margin-top: 8px; } .tag { color: #b91c1c; font-weight: 700; }
+  .cinfo { padding: 12px 20px; font-size: 16px; }
+  .cinfo div { padding: 6px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; gap: 10px; }
+  .cask { padding: 4px 20px 0; font-size: 18px; font-weight: 700; }
+  .actions { padding: 16px 20px 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="p-loading" class="center">Se încarcă&hellip;</div>
+
+  <!-- Adresa aplicației nu e completată (organizator) -->
+  <div id="p-setup" class="box hidden">
+    <h2>Pagina nu este configurată</h2>
+    <p>Organizator: deschide fișierul <b>index.html</b> pe GitHub și completează <b>APP_URL</b> cu adresa aplicației web (se termină cu <b>/exec</b>).</p>
+  </div>
+
+  <!-- Browser fără citire QR în pagină -->
+  <div id="p-nochrome" class="box hidden">
+    <h2>Deschide pagina în Chrome</h2>
+    <p>Scanarea continuă funcționează doar în <b>Chrome pe Android</b>. Copiază adresa paginii și deschide-o în Chrome.</p>
+    <p>Până atunci poți scana în continuare cu aplicația camerei (fiecare cutie separat), ca până acum.</p>
+    <button id="ncManual" class="btn sec">Continuă fără cameră (ID tastat sau căutare după nume)</button>
+  </div>
+
+  <!-- Codul stației -->
+  <div id="p-code" class="box hidden">
+    <h2>Cod stație</h2>
+    <p id="codeMsg">Introdu codul primit pentru stația ta. Telefonul îl ține minte.</p>
+    <input id="codeInput" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12">
+    <button id="codeBtn" class="btn">Continuă</button>
+    <button id="codeBack" class="btn sec hidden">Înapoi (păstrez stația)</button>
+    <div id="codeErr" class="msg"></div>
+  </div>
+
+  <!-- Ecranul principal: camera + lista -->
+  <div id="p-main" class="hidden">
+    <div class="top">
+      <div class="st"><b id="stName"></b><small id="stStep"></small></div>
+      <button id="chStation">Schimbă stația</button>
+    </div>
+    <div id="cam" class="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="frame"></div>
+      <div id="toast" class="toast"></div>
+      <div class="ctl"><button id="torchBtn" class="hidden">Lanternă</button><button id="pauseBtn">Pauză</button></div>
+      <div id="camHint" class="hint">Îndreaptă camera spre codul QR. Nu trebuie să apeși nimic.</div>
+      <div id="camOff" class="off hidden"><div id="camOffMsg"></div><button id="camStart">Pornește camera</button></div>
+    </div>
+    <div id="net" class="net hidden"></div>
+    <div class="tools">
+      <button id="goManual">Fără cod QR</button>
+      <button id="goReport">Raportează o problemă</button>
+    </div>
+    <div id="genReport" class="pad report hidden" style="padding-top:8px"></div>
+    <div id="list" class="list"></div>
+    <div class="foot">
+      <span id="cnt"></span>
+      <button id="clearBtn">Curăță lista (păstrez ce nu e confirmat sau are probleme)</button>
+    </div>
+  </div>
+
+  <!-- Detaliile unei cutii din listă -->
+  <div id="p-detail" class="hidden" style="flex-direction:column; flex:1;">
+    <div id="hero" class="hero"><div id="hcode" class="code"></div><div id="hname" class="name"></div><div id="hmeta" class="meta"></div></div>
+    <div id="banner" class="banner"></div>
+    <div id="dwarn" class="warn hidden"></div>
+    <div id="hist" class="hist"></div>
+    <div id="undo" class="pad undo hidden"></div>
+    <div id="dact" class="pad hidden"></div>
+    <div id="report" class="pad report hidden"></div>
+    <div class="actions"><button id="dBack" class="btn green">Înapoi la scanare</button></div>
+  </div>
+
+  <!-- Fără cod QR: ID tastat sau căutare după nume -->
+  <div id="p-manual" class="box hidden">
+    <h2>Fără cod QR</h2>
+    <p>Scrie ID-ul tipărit sub codul QR sau caută copilul după nume. Înainte de înregistrare vei confirma copilul.</p>
+    <label for="mId">ID de pe etichetă</label>
+    <input id="mId" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12">
+    <button id="mGo" class="btn">Continuă</button>
+    <label for="mName">Sau caută după nume (cel puțin 3 litere)</label>
+    <input id="mName" class="txt" type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" maxlength="60" name="sbx-cautare">
+    <button id="mSearch" class="btn sec">Caută</button>
+    <div id="mMsg" class="msg"></div>
+    <div id="mResults" class="res"></div>
+    <button id="mBack" class="btn sec" style="margin-top:18px">Înapoi la scanare</button>
+  </div>
+
+  <!-- Confirmarea copilului înainte de o înregistrare manuală -->
+  <div id="p-confirm" class="hidden" style="flex-direction:column; flex:1;">
+    <div id="chero" class="hero"><div id="ccode" class="code"></div><div id="cname" class="name"></div><div id="cmeta" class="meta"></div></div>
+    <div id="cbanner" class="banner b-err hidden"></div>
+    <div id="cinfo" class="cinfo"></div>
+    <div id="cask" class="cask">Este copilul potrivit?</div>
+    <div id="creport" class="pad report hidden" style="padding-top:12px"></div>
+    <div class="actions">
+      <button id="cYes" class="btn green"></button>
+      <button id="cNo" class="btn sec">Nu, alt copil</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ===== ORGANIZATOR: adresa aplicației web din Apps Script (Implementare > Aplicație web), se termină cu /exec =====
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbxZf1RRzcj8rQFeAmDb8_cdl6NKRxfUC87f4iAoqE4gndna62dziH5ee-HIr74iF9O7/exec';
+  // ==================================================================================================================
+
+  var RETRY_BASE = window.__retryBase || 2000;     // pauza înainte de reîncercare (crește până la 30 s)
+  var SAME_ID_MS = window.__sameIdMs || 10000;    // același cod văzut din nou în acest interval: ignorat
+  var NEXT_ID_MS = 900;                            // pauză minimă între două cutii diferite
+  var KEEP_MS = 24 * 3600 * 1000, KEEP_MAX = 150;  // cât păstrăm în listă
+  var K_CODE = 'sbx_live_station', K_Q = 'sbx_live_queue', K_VOL = 'sbx_vol_name';
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+  function blurActive() { try { var a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); } catch (e) {} }
+
+  window.onerror = function (m, u, line) {
+    var d = $('jsErr');
+    if (!d) { d = document.createElement('div'); d.id = 'jsErr'; d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99;background:#7f1d1d;color:#fff;padding:10px 14px;font-size:13px'; document.body.appendChild(d); }
+    d.textContent = 'Eroare în pagină: ' + String(m) + ' (linia ' + line + '). Reîncarcă pagina; cutiile din listă rămân salvate.';
+  };
+
+  // ---------- ecrane ----------
+  var PAGES = ['p-loading', 'p-setup', 'p-nochrome', 'p-code', 'p-main', 'p-detail', 'p-manual', 'p-confirm'];
+  var FLEX = { 'p-detail': 1, 'p-confirm': 1 };
+  var cur = '', showTimer = null, showWanted = '';
+  function doShow(p) {
+    PAGES.forEach(function (k) { var el = $(k); if (k === p) { el.classList.remove('hidden'); el.style.display = FLEX[k] ? 'flex' : ''; } else { el.classList.add('hidden'); el.style.display = ''; } });
+    cur = p;
+    if (p === 'p-main') { renderList(); camResume(); window.scrollTo(0, 0); } else { camIdle(); }
+  }
+  function show(p) {
+    showWanted = p;
+    if (showTimer) return;
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {   // ca în pagina obișnuită: întâi închidem tastatura
+      blurActive();
+      showTimer = setTimeout(function () { showTimer = null; doShow(showWanted); }, 180);
+    } else { doShow(p); }
+  }
+
+  // ---------- server ----------
+  function api(fn, args, ms) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 25000);
+    return fetch(APP_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args || [] }), redirect: 'follow', credentials: 'omit', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.text(); })
+      .then(function (t) {
+        clearTimeout(timer);
+        try { return JSON.parse(t); } catch (e) { throw new Error('răspuns neașteptat (verifică accesul aplicației: „Oricine”)'); }
+      }, function (e) { clearTimeout(timer); throw e; });
+  }
+
+  // ---------- stația ----------
+  var station = null;   // {code, name, step, records}
+  try { station = JSON.parse(lsGet(K_CODE) || 'null'); } catch (e) { station = null; }
+  function saveStation(s) { station = s; if (s) lsSet(K_CODE, JSON.stringify(s)); else lsDel(K_CODE); }
+  function showStation() {
+    $('stName').textContent = station ? station.name : '';
+    $('stStep').textContent = station ? (station.records ? 'Pas înregistrat: ' + station.step : 'Doar verificare, nu se înregistrează nimic') : '';
+  }
+  function askCode(msg) {
+    $('codeMsg').textContent = msg || 'Introdu codul primit pentru stația ta. Telefonul îl ține minte.';
+    $('codeInput').value = ''; $('codeErr').textContent = '';
+    $('codeBack').classList.toggle('hidden', !station);
+    show('p-code');
+  }
+  $('codeBtn').onclick = function () {
+    var c = $('codeInput').value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (!c) return;
+    $('codeBtn').disabled = true; $('codeErr').textContent = 'Se verifică…';
+    api('checkCode', [c]).then(function (r) {
+      $('codeBtn').disabled = false;
+      if (r && r.ok) { saveStation({ code: c, name: r.station, step: r.step, records: !!r.records }); showStation(); $('codeErr').textContent = ''; show('p-main'); return; }
+      $('codeErr').textContent = r && r.error === 'locked' ? 'Prea multe coduri greșite. Așteaptă 10 minute.' : 'Codul nu este valid. Verifică-l și încearcă din nou.';
+    }, function (e) { $('codeBtn').disabled = false; $('codeErr').textContent = 'Nu s-a putut contacta foaia (' + (e && e.message || '') + '). Verifică semnalul.'; });
+  };
+  $('codeInput').onkeydown = function (e) { if (e.key === 'Enter') $('codeBtn').click(); };
+  $('codeBack').onclick = function () { show('p-main'); };
+  $('chStation').onclick = function () { askCode('Introdu codul noii stații. Cutiile deja scanate rămân la stația cu care au fost scanate.'); };
+
+  // ---------- coada de cutii (salvată în telefon) ----------
+  var Q = [];
+  try { Q = JSON.parse(lsGet(K_Q) || '[]') || []; } catch (e) { Q = []; }
+  Q.forEach(function (it) { if (it.st === 'send') it.st = 'wait'; it.next = 0; });   // trimitere întreruptă: se reia (serverul recunoaște dublura)
+  var seq = Date.now();
+  function saveQ() {
+    var now = Date.now();
+    Q = Q.filter(function (it) { return it.st === 'wait' || it.st === 'send' || it.pin || now - it.t < KEEP_MS; });
+    if (Q.length > KEEP_MAX) {
+      var keep = Q.filter(function (it) { return it.st === 'wait' || it.st === 'send' || it.pin; });
+      var rest = Q.filter(function (it) { return !(it.st === 'wait' || it.st === 'send' || it.pin); }).sort(function (a, b) { return b.t - a.t; }).slice(0, Math.max(0, KEEP_MAX - keep.length));
+      Q = keep.concat(rest);
+    }
+    lsSet(K_Q, JSON.stringify(Q));
+  }
+  function byKey(k) { for (var i = 0; i < Q.length; i++) if (Q[i].k === k) return Q[i]; return null; }
+
+  function enqueue(id, manual) {
+    if (!station) { askCode(); return null; }
+    var it = { k: 'q' + (seq++), id: id, code: station.code, sname: station.name, step: station.step, records: station.records, manual: !!manual, t: Date.now(), st: 'wait', tries: 0, next: 0, r: null, err: '', pin: false };
+    Q.push(it); saveQ(); renderList(); pump();
+    return it;
+  }
+
+  // Ce înseamnă rezultatul pentru listă: k = clasa culorii, s = textul stării, pin = rămâne sus până e atins
+  function kindOf(it) {
+    var r = it.r;
+    if (it.st === 'wait' || it.st === 'send') return { k: 'wait', s: it.tries > 0 && it.st === 'wait' ? 'Netrimis – se reîncearcă automat' : 'Se înregistrează…' };
+    if (it.st === 'undone') return { k: 'undone', s: 'Scanare anulată de tine' };
+    if (it.st === 'fail') return { k: 'err', s: it.err || 'Nu s-a putut înregistra' };
+    if (!r) return { k: 'err', s: 'Fără răspuns' };
+    if (r.error === 'cancelled') return { k: 'err', s: 'ANULAT – nu livrați cutia' };
+    if (r.error === 'not_found') return { k: 'err', s: 'Etichetă necunoscută (ID ' + it.id + ')' };
+    if (r.status === 'duplicate') return { k: 'dup', s: 'Deja scanat ' + (r.when || '') };
+    if (r.status === 'lookup') return { k: 'look', s: 'Stare: ' + (r.current || 'niciun pas încă') };
+    if (r.warning) return { k: 'warn', s: '⚠ Înregistrat ' + (r.when || '') + ', cu avertisment' };
+    return { k: 'ok', s: '✓ Înregistrat ' + (r.when || '') + (it.selfDup ? ' (confirmat la reîncercare)' : '') };
+  }
+
+  function finish(it, r) {
+    it.r = r; it.st = 'done';
+    // reîncercare după o trimitere care ajunsese totuși la foaie: „deja scanat” chiar de noi
+    if (r && r.status === 'duplicate' && it.tries > 1 && r.whenMs && r.whenMs >= it.t - 5 * 60000) { r.status = 'ok'; it.selfDup = true; }
+    var k = kindOf(it).k;
+    it.pin = (k === 'err' || k === 'dup' || k === 'warn');
+    if (it.pin) alertBad();   // semnalul de citire s-a dat deja la scanare; aici sunăm doar pentru probleme
+  }
+  function failItem(it, msg) { it.st = 'fail'; it.err = msg; it.pin = true; alertBad(); }
+
+  // Trimitem câte o cutie pe rând (Apps Script are o limită de execuții simultane pe cont)
+  var sending = false, pumpTimer = null;
+  function pump() {
+    if (sending) return;
+    clearTimeout(pumpTimer); pumpTimer = null;
+    var now = Date.now(), it = null, soonest = Infinity;
+    for (var i = 0; i < Q.length; i++) {
+      if (Q[i].st !== 'wait') continue;
+      if (Q[i].next <= now) { if (!it || Q[i].t < it.t) it = Q[i]; } else soonest = Math.min(soonest, Q[i].next);
+    }
+    updNet();
+    if (!it) { if (soonest < Infinity) pumpTimer = setTimeout(pump, soonest - now + 20); return; }
+    sending = true; it.st = 'send'; it.tries++; saveQ(); renderList();
+    api('scan', [it.id, it.code, it.manual]).then(function (r) {
+      sending = false;
+      if (!r) { retryLater(it, true); return; }
+      if (r.error === 'server') { if (it.tries < 4) retryLater(it, true); else failItem(it, 'Eroare la foaie. Apasă pentru „Încearcă din nou”.'); }
+      else if (r.error === 'bad_code') {
+        failItem(it, 'Codul stației nu mai este valid');
+        if (station && station.code === it.code) { saveStation(null); askCode('Codul stației nu mai este valid. Cere organizatorului codul nou.'); }
+      }
+      else if (r.error === 'locked') failItem(it, 'Prea multe coduri greșite. Încearcă din nou peste 10 minute.');
+      else finish(it, r);
+      saveQ(); renderList(); refreshDetail(it); pump();
+    }, function () {
+      sending = false; retryLater(it, false); saveQ(); renderList(); refreshDetail(it); pump();
+    });
+  }
+  function retryLater(it, serverSide) {
+    it.st = 'wait';
+    it.next = Date.now() + Math.min(30000, RETRY_BASE * Math.pow(2, Math.min(it.tries - 1, 4)));
+    if (!serverSide) netDown = true;
+  }
+  var netDown = false;
+  function updNet() {
+    var waiting = Q.filter(function (it) { return it.st === 'wait' && it.tries > 0; }).length;
+    if (!waiting) netDown = false;
+    var el = $('net');
+    if (waiting) { el.textContent = 'Fără legătură cu foaia: ' + waiting + (waiting === 1 ? ' cutie netrimisă' : ' cutii netrimise') + '. Se reîncearcă automat; poți scana în continuare.'; el.classList.remove('hidden'); }
+    else el.classList.add('hidden');
+  }
+  window.addEventListener('online', function () { Q.forEach(function (it) { if (it.st === 'wait') it.next = 0; }); pump(); });
+
+  // ---------- lista ----------
+  function renderList() {
+    if (cur !== 'p-main') { updNet(); return; }
+    var items = Q.slice().sort(function (a, b) {
+      var pa = a.pin ? 1 : 0, pb = b.pin ? 1 : 0;
+      if (pa !== pb) return pb - pa;
+      return b.t - a.t;
+    });
+    var h = '';
+    items.forEach(function (it) {
+      var kk = kindOf(it), r = it.r || {};
+      var hasKid = r.name != null && r.name !== '';
+      var sw = hasKid ? '<span class="sw" style="background:' + esc(r.color || '#ccc') + ';color:' + esc(r.textColor || '#111') + '">' + esc(r.code || '') + '</span>' : '<span class="sw">' + (it.st === 'wait' || it.st === 'send' ? '…' : '?') + '</span>';
+      var sub = hasKid ? ((r.grade ? 'Clasa ' + r.grade + ' · ' : '') + (r.school || '')) : ('ID ' + it.id);
+      var who = it.sname && station && it.code !== station.code ? ' · ' + it.sname : '';
+      h += '<button class="item k-' + kk.k + (it.pin ? ' pin' : '') + '" data-k="' + it.k + '">' + sw +
+        '<span class="tx"><b>' + esc(hasKid ? r.name : 'Cutie ' + it.id) + '</b><small>' + esc(sub + who) + (it.manual ? ' · fără QR' : '') + '</small><span class="s">' + esc(kk.s) + '</span></span></button>';
+    });
+    $('list').innerHTML = h || '<div class="empty">Cutiile scanate apar aici. Poți trece la cutia următoare imediat după semnal; confirmarea vine în listă.</div>';
+    var bs = $('list').querySelectorAll('.item');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { openDetail(this.getAttribute('data-k')); };
+    var n = Q.length, pend = Q.filter(function (it) { return it.st === 'wait' || it.st === 'send'; }).length;
+    $('cnt').textContent = n ? (n + (n === 1 ? ' cutie în listă' : ' cutii în listă') + (pend ? ', ' + pend + ' în curs' : '') + '. ') : '';
+    $('clearBtn').classList.toggle('hidden', !n);
+    updNet();
+  }
+  $('clearBtn').onclick = function () {
+    Q = Q.filter(function (it) { return it.st === 'wait' || it.st === 'send' || it.pin; });
+    saveQ(); renderList();
+  };
+
+  // ---------- detaliile unei cutii ----------
+  var openK = null;
+  function heroTo(r, h, c, n, m) {
+    $(h).style.background = r.color || '#e5e7eb'; $(h).style.color = r.textColor || '#111';
+    $(c).textContent = r.code || ''; $(c).style.display = r.code ? 'inline-block' : 'none';
+    $(n).textContent = r.name || ''; $(m).textContent = (r.grade ? 'Clasa ' + r.grade + '  ·  ' : '') + (r.school || '');
+  }
+  function openDetail(k) {
+    var it = byKey(k); if (!it) return;
+    if (it.pin && it.st !== 'fail') { it.pin = false; saveQ(); }   // atins = văzut
+    openK = k; fillDetail(it); show('p-detail');
+  }
+  function refreshDetail(it) { if (cur === 'p-detail' && openK === it.k) fillDetail(it); }
+  function fillDetail(it) {
+    var r = it.r || {}, kk = kindOf(it), b = $('banner');
+    if (r.name) heroTo(r, 'hero', 'hcode', 'hname', 'hmeta');
+    else { heroTo({ name: 'Cutie ' + it.id }, 'hero', 'hcode', 'hname', 'hmeta'); $('hmeta').textContent = 'Stație: ' + it.sname; }
+    $('dwarn').classList.add('hidden'); $('hist').innerHTML = ''; undoBox(''); $('dact').classList.add('hidden'); $('dact').innerHTML = '';
+    var rctx = { type: 'other', id: it.id, detail: '', code: it.code };
+    if (it.st === 'wait' || it.st === 'send') {
+      b.className = 'banner b-wait';
+      b.innerHTML = esc(kk.s) + '<small>' + esc(it.records ? it.step : 'Verificare') + ' · stația ' + esc(it.sname) + '</small>';
+      if (it.st === 'wait') dActions(it, false);
+    } else if (it.st === 'fail') {
+      b.className = 'banner b-err'; b.innerHTML = 'Nu s-a înregistrat<small>' + esc(it.err) + '</small>';
+      dActions(it, true);
+    } else if (it.st === 'undone') {
+      b.className = 'banner b-dup'; b.innerHTML = 'Scanare anulată<small>„' + esc(it.step) + '” a fost anulat pentru această cutie. O poți scana din nou dacă a fost o greșeală.</small>';
+    } else if (r.error === 'not_found') {
+      b.className = 'banner b-err'; b.innerHTML = 'Etichetă necunoscută<small>ID-ul ' + esc(it.id) + ' nu este în listă. Este codul QR corect?</small>';
+      rctx.type = 'unknown';
+    } else if (r.error === 'cancelled') {
+      b.className = 'banner b-err'; b.innerHTML = 'ANULAT<small>Acest copil a fost scos din listă. Nu livrați cutia. Raportează problema mai jos.</small>';
+      rctx.type = 'cancelled'; rctx.detail = 'Copil scos din listă';
+    } else {
+      if (r.status === 'ok') { b.className = 'banner b-ok'; b.innerHTML = '✓ ' + esc(r.step) + '<small>Înregistrat ' + esc(r.when) + (it.manual ? ' (fără cod QR)' : '') + '</small>'; }
+      else if (r.status === 'duplicate') { b.className = 'banner b-dup'; b.innerHTML = 'Deja scanat<small>' + esc(r.step) + ' a fost înregistrat ' + esc(r.when) + '</small>'; }
+      else { b.className = 'banner b-look'; b.innerHTML = 'Stare: ' + esc(r.current || 'niciun pas încă') + '<small>Doar verificare, nu s-a înregistrat nimic</small>'; }
+      if (r.warning) { $('dwarn').textContent = r.warning; $('dwarn').classList.remove('hidden'); }
+      var h = '';
+      (r.history || []).forEach(function (s) { h += '<div class="' + (s.when ? 'done' : 'todo') + '"><span>' + esc(s.label) + '</span><span>' + (s.when ? esc(s.when) : '–') + '</span></div>'; });
+      if (r.company) h += '<div class="todo"><span>Companie</span><span>' + esc(r.company) + '</span></div>';
+      h += '<div class="todo"><span>Stație</span><span>' + esc(r.station || it.sname) + '</span></div>';
+      $('hist').innerHTML = h;
+      setupUndo(it);
+      rctx.type = r.warning ? 'warning' : (r.status === 'duplicate' ? 'duplicate' : 'other');
+      rctx.detail = r.warning || (r.status === 'duplicate' ? r.step + ' înregistrat ' + r.when : r.step || '');
+    }
+    if (it.st === 'wait' || it.st === 'send') { $('report').classList.add('hidden'); $('report').innerHTML = ''; }
+    else setupReport('report', rctx);
+  }
+  function dActions(it, failed) {
+    var el = $('dact'); el.classList.remove('hidden');
+    el.innerHTML = (failed ? '<button class="btn" id="dRetry">Încearcă din nou</button>' : '') +
+      '<button class="btn sec" id="dDrop">Scoate cutia din listă (nu se mai trimite)</button>';
+    if (failed) $('dRetry').onclick = function () { it.st = 'wait'; it.tries = 0; it.next = 0; it.err = ''; it.pin = false; saveQ(); fillDetail(it); pump(); };
+    $('dDrop').onclick = function () {
+      if (it.st === 'send') return;
+      Q = Q.filter(function (x) { return x !== it; }); saveQ(); show('p-main');
+    };
+  }
+  $('dBack').onclick = function () { show('p-main'); };
+
+  // ---------- anularea scanării (doar pasul stației cu care a fost scanată, în fereastra de timp) ----------
+  function undoBox(html) { var u = $('undo'); u.innerHTML = html; u.classList.toggle('hidden', !html); }
+  function setupUndo(it) {
+    var r = it.r || {};
+    if (r.canUndo) {
+      undoBox('<button id="undoAsk">Anulează această scanare</button>');
+      $('undoAsk').onclick = function () {
+        undoBox('<p>Anulezi „' + esc(r.step) + '” pentru ' + esc(r.name) + '?</p><div class="row"><button id="undoNo">Nu</button><button id="undoYes" class="yes">Da, anulează</button></div>');
+        $('undoNo').onclick = function () { setupUndo(it); };
+        $('undoYes').onclick = function () { doUndo(it); };
+      };
+    } else if (r.status === 'duplicate' || r.status === 'ok') {
+      var why = r.undoReason;
+      var m = why === 'expired' ? 'Au trecut mai mult de ' + (r.undoMin || 30) + ' de minute: pentru corecție, raportează problema mai jos.'
+        : why === 'later' ? 'Pentru această cutie există deja un pas ulterior: pentru corecție, raportează problema mai jos.' : '';
+      undoBox(m ? '<div class="note">' + esc(m) + '</div>' : '');
+    } else undoBox('');
+  }
+  function doUndo(it) {
+    undoBox('<p>Se anulează…</p>');
+    api('undoScan', [it.id, it.code]).then(function (res) {
+      if (res && res.ok) { it.st = 'undone'; it.pin = false; saveQ(); if (openK === it.k) fillDetail(it); return; }
+      var e = res && res.error;
+      var m = e === 'expired' ? 'A trecut prea mult timp. Raportează problema mai jos.'
+        : e === 'later' ? 'Există deja un pas ulterior pentru această cutie. Raportează problema mai jos.'
+        : e === 'nothing' ? 'Pasul nu mai este înregistrat.' : e === 'bad_code' ? 'Codul stației nu este valid.'
+        : e === 'locked' ? 'Prea multe coduri greșite. Așteaptă 10 minute.' : e === 'cancelled' ? 'Copilul este anulat.' : 'Nu s-a putut anula.';
+      undoBox('<div class="note">' + esc(m) + '</div>');
+    }, function () { undoBox('<div class="note">Nu s-a putut contacta foaia. Încearcă din nou.</div>'); });
+  }
+
+  // ---------- raportarea unei probleme (ajunge în foaia „Probleme”) ----------
+  var ITYPES = {
+    damaged: 'Cutie deteriorată sau desfăcută', nolabel: 'Cutie fără etichetă sau etichetă ilizibilă', noscan: 'Cod QR care nu se scanează',
+    mismatch: 'Eticheta nu corespunde copilului', extra: 'Cutie în plus, fără copil în listă', missing: 'Cutie lipsă',
+    wrongschool: 'Cutie la școala greșită', gift: 'Cadou lipsă sau nepotrivit', other: 'Altă problemă',
+    unknown: 'Etichetă necunoscută', cancelled: 'Copil anulat', warning: 'Pas anterior lipsă', duplicate: 'Deja scanat'
+  };
+  var ILIST = ['damaged', 'nolabel', 'noscan', 'mismatch', 'extra', 'missing', 'wrongschool', 'gift', 'other'];
+  var AUTO = { unknown: 1, cancelled: 1, warning: 1, duplicate: 1 };
+  var NOTE_REQ = { other: 1, extra: 1, missing: 1 };
+  function setupReport(elId, ctx, onCancel) {
+    var el = $(elId);
+    blurActive();
+    el.classList.remove('hidden'); el.classList.toggle('prom', !!AUTO[ctx.type]);
+    el.innerHTML = '<button class="rbtn">Raportează o problemă</button>';
+    el.querySelector('.rbtn').onclick = function () { openReport(el, ctx, onCancel); };
+  }
+  function openReport(el, ctx, onCancel) {
+    var opts = '<option value="">Alege problema…</option>';
+    if (AUTO[ctx.type]) opts += '<option value="' + ctx.type + '">' + esc(ITYPES[ctx.type]) + '</option>';
+    ILIST.forEach(function (k) { opts += '<option value="' + k + '">' + esc(ITYPES[k]) + '</option>'; });
+    el.innerHTML = '<div class="rform"><h3>Raportează problema</h3>' +
+      '<label>Ce problemă e?<select class="rtype">' + opts + '</select></label>' +
+      '<label>Numele tău (obligatoriu)<input class="rname" type="text" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" name="sbx-voluntar"></label>' +
+      '<label class="rnotel">Comentariu (opțional)<input class="rnote" type="text" maxlength="300" autocomplete="off" autocorrect="off" spellcheck="false" name="sbx-comentariu"></label>' +
+      '<div class="rmsg"></div><div class="row"><button class="rcancel">Renunță</button><button class="send rsend">Trimite</button></div></div>';
+    var typeEl = el.querySelector('.rtype'), nameEl = el.querySelector('.rname'), noteEl = el.querySelector('.rnote'), msg = el.querySelector('.rmsg');
+    if (AUTO[ctx.type]) typeEl.value = ctx.type;
+    nameEl.value = lsGet(K_VOL) || '';
+    function noteLabel() { el.querySelector('.rnotel').firstChild.nodeValue = 'Comentariu (' + (NOTE_REQ[typeEl.value] ? 'obligatoriu' : 'opțional') + ')'; }
+    typeEl.onchange = noteLabel; noteLabel();
+    el.querySelector('.rcancel').onclick = function () { if (onCancel) onCancel(); else setupReport(el.id, ctx, onCancel); };
+    var send = el.querySelector('.rsend');
+    send.onclick = function () {
+      var ty = typeEl.value, nm = nameEl.value.trim(), nt = noteEl.value.trim();
+      msg.className = 'rmsg';
+      if (!ty) { msg.textContent = 'Alege tipul problemei din listă.'; typeEl.focus(); return; }
+      if (!nm) { msg.textContent = 'Scrie-ți numele, ca organizatorul să știe pe cine întreabă.'; nameEl.focus(); return; }
+      if (NOTE_REQ[ty] && !nt) { msg.textContent = 'Descrie pe scurt ce s-a întâmplat.'; noteEl.focus(); return; }
+      lsSet(K_VOL, nm);
+      send.disabled = true; msg.textContent = 'Se trimite…';
+      api('reportIssue', [ctx.code || (station && station.code) || '', ctx.id || '', ty, nm, nt, ctx.detail || '']).then(function (res) {
+        if (res && res.ok) {
+          blurActive();
+          typeEl.disabled = true; nameEl.disabled = true; noteEl.disabled = true;
+          el.querySelector('.row').style.display = 'none';
+          msg.className = 'rmsg good';
+          msg.textContent = res.duplicate ? '✓ Problema a fost deja raportată.' : '✓ Raport trimis. Un organizator îl va vedea în foaie.';
+          return;
+        }
+        var e = res && res.error;
+        msg.textContent = e === 'bad_code' ? 'Codul stației nu mai este valid. Apasă „Schimbă stația”.' : e === 'locked' ? 'Prea multe coduri greșite. Așteaptă 10 minute.'
+          : e === 'name' ? 'Scrie-ți numele.' : e === 'note' ? 'Descrie pe scurt ce s-a întâmplat.' : 'Raportul nu a putut fi trimis.';
+        send.disabled = false;
+      }, function () { msg.textContent = 'Nu s-a putut trimite. Verifică semnalul și încearcă din nou.'; send.disabled = false; });
+    };
+  }
+  $('goReport').onclick = function () {
+    var g = $('genReport');
+    if (!g.classList.contains('hidden')) { g.classList.add('hidden'); g.innerHTML = ''; return; }
+    setupReport('genReport', { type: 'other', id: '', detail: '', code: station && station.code }, function () { g.classList.add('hidden'); g.innerHTML = ''; });
+    g.querySelector('.rbtn').click();
+  };
+
+  // ---------- fără cod QR: ID tastat sau căutare după nume, cu confirmare ----------
+  function cleanIdInput(v) { return String(v || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); }
+  function openManual(msg) {
+    if (!station) { askCode(); return; }
+    $('mId').value = ''; $('mName').value = ''; $('mResults').innerHTML = ''; $('mMsg').textContent = msg || '';
+    show('p-manual');
+  }
+  function codeProblem(r, msgEl) {
+    if (r && r.error === 'bad_code') { saveStation(null); askCode('Codul nu este valid. Verifică-l și încearcă din nou.'); return true; }
+    if (r && r.error === 'locked') { msgEl.textContent = 'Prea multe încercări. Așteaptă 10 minute.'; return true; }
+    return false;
+  }
+  function lookupId(id) {
+    $('mMsg').textContent = 'Se caută…';
+    api('peek', [id, station.code]).then(function (r) {
+      $('mMsg').textContent = '';
+      if (!r) { $('mMsg').textContent = 'Niciun răspuns de la server.'; return; }
+      if (codeProblem(r, $('mMsg'))) return;
+      if (r.error === 'not_found') { $('mMsg').textContent = 'ID-ul „' + id + '” nu este în listă. Verifică-l sau caută după nume.'; return; }
+      if (r.error) { $('mMsg').textContent = 'Nu s-a putut verifica. Încearcă din nou.'; return; }
+      showConfirm(r);
+    }, function () { $('mMsg').textContent = 'Nu s-a putut contacta foaia. Verifică semnalul.'; });
+  }
+  function showConfirm(r) {
+    heroTo(r, 'chero', 'ccode', 'cname', 'cmeta');
+    var inf = '';
+    if (r.company) inf += '<div><span>Companie</span><b>' + esc(r.company) + '</b></div>';
+    inf += '<div><span>Stare acum</span><b>' + esc(r.current || 'niciun pas încă') + '</b></div>';
+    $('cinfo').innerHTML = inf;
+    var cb = $('cbanner'), cr = $('creport');
+    if (r.cancelled) {
+      cb.innerHTML = 'ANULAT<small>Acest copil a fost scos din listă. Nu livrați cutia.</small>'; cb.classList.remove('hidden');
+      $('cask').classList.add('hidden'); $('cYes').classList.add('hidden');
+      setupReport('creport', { type: 'cancelled', id: r.id, detail: 'Copil scos din listă', code: station.code });
+      $('cNo').textContent = 'Înapoi';
+    } else {
+      cb.classList.add('hidden'); cr.classList.add('hidden'); cr.innerHTML = '';
+      $('cask').classList.remove('hidden'); $('cYes').classList.remove('hidden');
+      $('cYes').textContent = r.records ? 'Da, înregistrează: ' + r.step : 'Da, arată cutia';
+      $('cNo').textContent = 'Nu, alt copil';
+    }
+    $('cYes').onclick = function () { enqueue(r.id, true); show('p-main'); toast('✓ ' + r.id + ' adăugat', false); };
+    $('cNo').onclick = function () { openManual(); };
+    show('p-confirm');
+  }
+  function doSearch() {
+    var q = $('mName').value.trim(), box = $('mResults');
+    box.innerHTML = '';
+    if (q.replace(/\s/g, '').length < 3) { $('mMsg').textContent = 'Scrie cel puțin 3 litere din nume.'; return; }
+    $('mMsg').textContent = 'Se caută…';
+    api('searchKids', [station.code, q]).then(function (r) {
+      $('mMsg').textContent = '';
+      if (!r) { $('mMsg').textContent = 'Niciun răspuns de la server.'; return; }
+      if (codeProblem(r, $('mMsg'))) return;
+      if (r.error === 'short') { $('mMsg').textContent = 'Scrie cel puțin 3 litere din nume.'; return; }
+      var h = '';
+      (r.results || []).forEach(function (c, i) {
+        h += '<button data-i="' + i + '">' + esc(c.name) + (c.cancelled ? ' <span class="tag">ANULAT</span>' : '') +
+          '<small>' + (c.grade ? 'Clasa ' + esc(c.grade) + ' · ' : '') + esc(c.school) + (c.company ? ' · ' + esc(c.company) : '') + '</small></button>';
+      });
+      if (!(r.results || []).length) h = '<div class="note">Niciun copil găsit. Încearcă doar o parte din nume.</div>';
+      else if (r.more) h += '<div class="note">Sunt mai multe rezultate. Scrie mai mult din nume ca să le restrângi.</div>';
+      box.innerHTML = h;
+      var bs = box.querySelectorAll('button');
+      for (var k = 0; k < bs.length; k++) bs[k].onclick = (function (c) { return function () { blurActive(); lookupId(c.id); }; })(r.results[Number(bs[k].getAttribute('data-i'))]);
+    }, function () { $('mMsg').textContent = 'Nu s-a putut contacta foaia. Verifică semnalul.'; });
+  }
+  $('mGo').onclick = function () { var id = cleanIdInput($('mId').value); if (!id) { $('mMsg').textContent = 'Scrie ID-ul de pe etichetă.'; return; } blurActive(); lookupId(id); };
+  $('mSearch').onclick = function () { blurActive(); doSearch(); };
+  $('mId').onkeydown = function (e) { if (e.key === 'Enter') $('mGo').click(); };
+  $('mName').onkeydown = function (e) { if (e.key === 'Enter') $('mSearch').click(); };
+  $('mBack').onclick = function () { show(station ? 'p-main' : 'p-code'); };
+  $('goManual').onclick = function () { openManual(); };
+  $('ncManual').onclick = function () { noCamera = true; start(); };
+
+  // ---------- semnale ----------
+  var actx = null;
+  function audio() {
+    try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+    return actx;
+  }
+  document.addEventListener('pointerdown', audio, { passive: true });
+  function tone(freq, start, dur) {
+    var a = audio(); if (!a) return;
+    try {
+      var o = a.createOscillator(), g = a.createGain();
+      o.frequency.value = freq; o.type = 'sine'; g.gain.value = 0.18;
+      o.connect(g); g.connect(a.destination);
+      o.start(a.currentTime + start); o.stop(a.currentTime + start + dur);
+    } catch (e) {}
+  }
+  function beep() { tone(1320, 0, 0.09); }
+  function alertBad() { tone(330, 0, 0.18); tone(330, 0.26, 0.18); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
+  var toastT = null;
+  function toast(txt, info) {
+    var t = $('toast'); t.textContent = txt; t.className = 'toast show' + (info ? ' info' : '');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.className = 'toast'; }, 1300);
+  }
+
+  // ---------- camera și citirea codurilor QR ----------
+  var noCamera = false, detector = null, stream = null, track = null, wantCam = false, paused = false, loopT = null, detecting = false;
+  var lastSeen = {}, lastAccept = 0, wakeLock = null, torchOn = false;
+
+  function idFromQr(raw) {
+    raw = String(raw || '').trim();
+    var m = raw.match(/[?&]id=([^&#\s]+)/i), v = '';
+    if (m) { try { v = decodeURIComponent(m[1]); } catch (e) { v = m[1]; } }
+    else if (/^[A-Za-z0-9]{4,12}$/.test(raw)) v = raw;
+    v = v.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    return v.length >= 4 && v.length <= 12 ? v : '';
+  }
+
+  function camMsg(txt, btn) {
+    $('camOffMsg').textContent = txt || '';
+    $('camStart').textContent = btn || 'Pornește camera';
+    $('camOff').classList.toggle('hidden', !txt);
+  }
+  function camStart() {
+    if (noCamera) { $('cam').classList.add('hidden'); return; }
+    if (stream) { loop(); return; }
+    camMsg('Se pornește camera…', 'Pornește camera');
+    $('camStart').classList.add('hidden');
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }).then(function (s) {
+      stream = s; track = s.getVideoTracks()[0];
+      var v = $('video'); v.srcObject = s;
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+      try { track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {}
+      var caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) {}
+      $('torchBtn').classList.toggle('hidden', !caps.torch);
+      $('camStart').classList.remove('hidden'); camMsg('');
+      keepAwake();
+      if (cur === 'p-main' && !paused) loop();
+    }, function (e) {
+      $('camStart').classList.remove('hidden');
+      var denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      camMsg(denied ? 'Accesul la cameră a fost refuzat. Apasă pe lacătul de lângă adresă > Permisiuni > Cameră > Permite, apoi apasă butonul.' : 'Camera nu a pornit (' + (e && e.name || 'eroare') + ').', 'Încearcă din nou');
+    });
+  }
+  function camStop() {
+    clearTimeout(loopT); loopT = null;
+    if (stream) { stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); }
+    stream = null; track = null; torchOn = false; $('torchBtn').textContent = 'Lanternă';
+    $('video').srcObject = null;
+  }
+  function camIdle() { clearTimeout(loopT); loopT = null; }          // alt ecran: nu mai citim coduri (camera rămâne pornită)
+  function camResume() {
+    if (noCamera) { $('cam').classList.add('hidden'); return; }
+    // prima pornire cere o atingere: așa merg și sunetul, și vibrația
+    if (!wantCam) { camMsg('Apasă butonul ca să pornești camera. După aceea scanezi cutie după cutie, fără alte atingeri.', 'Pornește scanarea'); return; }
+    if (!paused) camStart();
+  }
+  function loop() {
+    clearTimeout(loopT);
+    if (cur !== 'p-main' || paused || !stream) return;
+    loopT = setTimeout(tick, 140);
+  }
+  function tick() {
+    var v = $('video');
+    if (detecting || cur !== 'p-main' || paused || !stream) { loop(); return; }
+    if (v.readyState < 2) { loop(); return; }
+    detecting = true;
+    detector.detect(v).then(function (codes) {
+      detecting = false;
+      if (codes && codes.length) onCodes(codes);
+      loop();
+    }, function () { detecting = false; loop(); });
+  }
+  function onCodes(codes) {
+    var now = Date.now();
+    for (var i = 0; i < codes.length; i++) {
+      var id = idFromQr(codes[i].rawValue);
+      if (!id) { if (!lastSeen['?'] || now - lastSeen['?'] > 3000) { lastSeen['?'] = now; toast('Cod QR necunoscut', true); } continue; }
+      if (lastSeen[id] && now - lastSeen[id] < SAME_ID_MS) { lastSeen[id] = now; continue; }   // aceeași cutie încă în fața camerei
+      if (now - lastAccept < NEXT_ID_MS) continue;
+      lastSeen[id] = now;
+      accept(id);
+      return;   // o singură cutie pe imagine
+    }
+  }
+  function accept(id) {
+    lastAccept = Date.now();
+    // aceeași cutie deja trimisă sau confirmată de la această stație: nu o mai trimitem
+    for (var i = 0; i < Q.length; i++) {
+      var it = Q[i];
+      if (it.id === id && station && it.code === station.code && it.st !== 'undone' && it.st !== 'fail' && Date.now() - it.t < 6 * 3600000) {
+        var k = kindOf(it).k;
+        if (k === 'wait' || k === 'ok' || k === 'warn' || k === 'look' || k === 'dup') {
+          toast(id + ' este deja în listă', true); flash(); try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+          return;
+        }
+      }
+    }
+    enqueue(id, false);
+    flash(); beep(); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+    toast('✓ ' + id + ' citit', false);
+  }
+  function flash() { var c = $('cam'); c.classList.add('hit'); setTimeout(function () { c.classList.remove('hit'); }, 350); }
+
+  $('camStart').onclick = function () { audio(); wantCam = true; paused = false; $('pauseBtn').textContent = 'Pauză'; camStop(); camStart(); };
+  $('pauseBtn').onclick = function () {
+    paused = !paused;
+    $('pauseBtn').textContent = paused ? 'Continuă' : 'Pauză';
+    if (paused) { camStop(); camMsg('Camera e pe pauză.', 'Continuă scanarea'); releaseAwake(); }
+    else { camMsg(''); camStart(); }
+  };
+  $('torchBtn').onclick = function () {
+    if (!track) return;
+    torchOn = !torchOn;
+    track.applyConstraints({ advanced: [{ torch: torchOn }] }).then(function () { $('torchBtn').textContent = torchOn ? 'Stinge lanterna' : 'Lanternă'; }, function () { torchOn = false; });
+  };
+
+  function keepAwake() {
+    try { if (navigator.wakeLock && !wakeLock) navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; w.addEventListener('release', function () { wakeLock = null; }); }, function () {}); } catch (e) {}
+  }
+  function releaseAwake() { try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+
+  // Aplicația pusă în fundal: oprim camera (baterie); la revenire o pornim din nou și trimitem ce a rămas
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { camStop(); }
+    else { if (cur === 'p-main') camResume(); Q.forEach(function (it) { if (it.st === 'wait') it.next = 0; }); pump(); }
+  });
+
+  // ---------- pornire ----------
+  function start() {
+    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(APP_URL) && !window.__testApp) { show('p-setup'); return; }
+    if (window.__testApp) APP_URL = window.__testApp;
+    showStation();
+    if (!station) { askCode(); }
+    else {
+      show('p-main');
+      // reverifică stația în fundal (numele poate fi schimbat în foaie) și „trezește” scriptul înainte de prima cutie
+      var c = station.code;
+      api('checkCode', [c]).then(function (r) {
+        if (!station || station.code !== c) return;
+        if (r && r.ok) { saveStation({ code: c, name: r.station, step: r.step, records: !!r.records }); showStation(); }
+        else if (r && r.error === 'bad_code') { saveStation(null); askCode('Codul stației nu mai este valid. Cere organizatorului codul nou.'); }
+      }, function () {});
+    }
+    pump();
+  }
+
+  if (!window.BarcodeDetector || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { show('p-nochrome'); return; }
+  try {
+    window.BarcodeDetector.getSupportedFormats().then(function (f) {
+      if (f && f.indexOf('qr_code') >= 0) { detector = new window.BarcodeDetector({ formats: ['qr_code'] }); start(); }
+      else show('p-nochrome');
+    }, function () { show('p-nochrome'); });
+  } catch (e) { show('p-nochrome'); }
+})();
+</script>
+</body>
+</html>
